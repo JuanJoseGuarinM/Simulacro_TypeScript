@@ -1,0 +1,76 @@
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // La URL de conexión se gestiona desde prisma.config.ts (DIRECT_URL o DATABASE_URL)
+}
+
+// Roles disponibles en la aplicación
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum UserState {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(EMPLOYEE)
+  state     UserState @default(ACTIVE)
+  agents    Agent[]
+  schedules Schedule[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("User")
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  start       DateTime
+  end         DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  isDeleted   Boolean  @default(false)
+
+  @@map("Schedule")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  action     String
+  entity     String
+  entityId   String?
+  actorId    String?
+  details    Json?
+  createdAt  DateTime @default(now())
+  @@map("AuditLog")
+}
+
+model Agent {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  type        String
+  config      Json
+  isPublic    Boolean  @default(false)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@map("Agent")
+}
+
+
